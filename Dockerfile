@@ -79,6 +79,15 @@ RUN php <<-EOT
 	(new Grocy\Helpers\PrerequisiteChecker())->checkRequirements();
 EOT
 
+## SQLite 3.54.1 breaks product creation with "VIEWs and/or subqueries nested too deep" (grocy/grocy#3010)
+RUN php <<-'EOT'
+	<?php
+	$version = (new PDO('sqlite::memory:'))->query('SELECT sqlite_version()')->fetchColumn();
+	if (version_compare($version, '3.54.1', '==')) {
+		throw new RuntimeException("SQLite {$version} is not supported, see https://github.com/grocy/grocy/issues/3010");
+	}
+EOT
+
 ## Import the entrypoint.sh used to manage the /data volume
 COPY --link --from=source /entrypoint.sh /rootfs/entrypoint.sh
 
