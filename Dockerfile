@@ -2,7 +2,7 @@
 # check=error=true
 
 # Supported grocy and php version
-ARG GROCY_VERSION=4.7.0
+ARG GROCY_VERSION=4.8.1
 ARG BASE_IMAGE=docker.io/php:8.5-fpm-alpine
 
 # Build environment and defaults
@@ -16,7 +16,7 @@ FROM scratch AS source
 ADD --link --chmod=755 src/entrypoint.sh /
 
 ## php extension installer
-ADD --link --checksum=sha256:7c133ae4b9490d912287188c62ea570729cfa74f0ea357e4be672ce696b4aa29 --chmod=755 https://github.com/mlocati/docker-php-extension-installer/releases/download/2.11.12/install-php-extensions /
+ADD --link --checksum=sha256:2f9a863fcf606b8180893334724f6bd5cb1581fbbe168d433432334d250b3161 --chmod=755 https://github.com/mlocati/docker-php-extension-installer/releases/download/2.13.4/install-php-extensions /
 
 ## NGINX (the index.xml is used to invalidate the build cache, when a new NGINX revision is released)
 ADD --link --checksum=sha256:ff7cf138acc09f2a5029300ab713fe6a1440605fca72e2bab76a4da9206fec87 --chmod=644 https://nginx.org/keys/nginx_signing.rsa.pub /nginx/
@@ -79,12 +79,12 @@ RUN php <<-EOT
 	(new Grocy\Helpers\PrerequisiteChecker())->checkRequirements();
 EOT
 
-## SQLite 3.54.1 breaks product creation with "VIEWs and/or subqueries nested too deep" (grocy/grocy#3010)
+## SQLite 3.54.0 and 3.54.1 break product creation with "VIEWs and/or subqueries nested too deep" in Grocy < 4.8.1 (grocy/grocy#3010)
 RUN php <<-'EOT'
 	<?php
 	$version = (new PDO('sqlite::memory:'))->query('SELECT sqlite_version()')->fetchColumn();
-	if (version_compare($version, '3.54.1', '==')) {
-		throw new RuntimeException("SQLite {$version} is not supported, see https://github.com/grocy/grocy/issues/3010");
+	if (version_compare(getenv('GROCY_VERSION'), '4.8.1', '<') && in_array($version, ['3.54.0', '3.54.1'], true)) {
+		throw new RuntimeException("SQLite {$version} is not supported by Grocy < 4.8.1, see https://github.com/grocy/grocy/issues/3010");
 	}
 EOT
 
