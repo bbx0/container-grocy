@@ -68,7 +68,7 @@ RUN --mount=type=bind,from=source,source=/grocy,target=/grocy \
 	git -C /grocy archive --prefix=data/ --add-file=data/config.php --prefix= v${GROCY_VERSION} | tar xf -
 
 	composer install --no-interaction --no-dev --optimize-autoloader
-	yarn install
+	yarn install --frozen-lockfile
 EOT
 
 ## Test the prerequisites to fail if something is wrong (or has changed).
@@ -95,8 +95,9 @@ COPY --link --from=source /entrypoint.sh /rootfs/entrypoint.sh
 FROM php-fpm AS webserver
 RUN --mount=type=bind,from=source,source=/nginx,target=/nginx \
 	--mount=type=tmpfs,target=/tmp \
-	sh -eux -o pipefail <<-EOT
-	echo "@nginx-repo https://nginx.org/packages/mainline/alpine/v$(egrep -o '^[0-9]+\.[0-9]+' /etc/alpine-release)/main" >> /etc/apk/repositories
+	sh -eux -o pipefail <<-'EOT'
+	alpine_version=$(grep -Eo '^[0-9]+\.[0-9]+' /etc/alpine-release)
+	echo "@nginx-repo https://nginx.org/packages/mainline/alpine/v${alpine_version}/main" >> /etc/apk/repositories
 	cp -a /nginx/nginx_signing.rsa.pub /etc/apk/keys/nginx_signing.rsa.pub
 	apk add --no-cache nginx@nginx-repo multirun
 	chmod o+x /usr/bin/multirun
