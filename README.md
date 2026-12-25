@@ -40,6 +40,8 @@ services:
   app:
     image: bbx0/grocy
     read_only: true
+    tmpfs:
+      - /tmp
     ports:
       - "127.0.0.1:8080:8080" # Listen on http://127.0.0.1:8080
     environment:
@@ -50,10 +52,10 @@ services:
 
 ```bash
 # Run a Grocy instance on port 8080 with a /data volume and the currency Euro
-docker run --rm --read-only --publish 8080:8080 -e GROCY_CURRENCY=EUR -v ./data:/data bbx0/grocy
+docker run --rm --read-only --tmpfs /tmp --publish 8080:8080 -e GROCY_CURRENCY=EUR -v ./data:/data bbx0/grocy
 
 # Run an ephemeral Grocy Demo instance on port 8080
-docker run --rm --read-only --publish 8080:8080 -e GROCY_MODE=demo bbx0/grocy
+docker run --rm --read-only --tmpfs /tmp --publish 8080:8080 -e GROCY_MODE=demo bbx0/grocy
 ```
 
 ### Configuration
@@ -85,6 +87,8 @@ services:
   app:
     image: bbx0/grocy
     read_only: true
+    tmpfs:
+      - /tmp
     volumes:
       - grocy_data:/data
     environment:
